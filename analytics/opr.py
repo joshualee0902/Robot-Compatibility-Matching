@@ -24,9 +24,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+# TBA's 2020 teleopPoints already includes endgamePoints (teleopPoints == teleopCellPoints +
+# controlPanelPoints + endgamePoints on every match of the real pull), so teleop_opr is fit on
+# teleop minus endgame. That keeps the three components disjoint: auto + teleop + endgame + fouls
+# = total score, with no points counted twice.
+TELEOP_EXCL_ENDGAME = "teleop_excl_endgame_points"
 COMPONENTS = {
     "auto_opr": "auto_points",
-    "teleop_opr": "teleop_points",
+    "teleop_opr": TELEOP_EXCL_ENDGAME,
     "endgame_opr": "endgame_points",
 }
 DEFAULT_KS = (10, 20, 30, 40, 50, 60)
@@ -62,9 +67,15 @@ def design_matrix(qm: pd.DataFrame, teams: np.ndarray) -> np.ndarray:
 def alliance_scores(qm: pd.DataFrame, suffix: str = "score") -> np.ndarray:
     """Alliance scores (or a component such as 'auto_points') in design-matrix row order."""
     s = np.empty(2 * len(qm))
-    s[0::2] = qm[f"red_{suffix}"].to_numpy(dtype=float)
-    s[1::2] = qm[f"blue_{suffix}"].to_numpy(dtype=float)
+    s[0::2] = _side_column(qm, "red", suffix)
+    s[1::2] = _side_column(qm, "blue", suffix)
     return s
+
+
+def _side_column(qm: pd.DataFrame, side: str, suffix: str) -> np.ndarray:
+    if suffix == TELEOP_EXCL_ENDGAME:
+        return (qm[f"{side}_teleop_points"] - qm[f"{side}_endgame_points"]).to_numpy(dtype=float)
+    return qm[f"{side}_{suffix}"].to_numpy(dtype=float)
 
 
 # ---------------------------------------------------------------------- models

@@ -116,7 +116,8 @@ playoff matches are outcomes for the backtest. A test checks the two sets are di
 cover every played match.
 
 Counts are reported under Results once `make data` has run. The score-breakdown field names (`autoPoints`, `initLineRobot1`, ...) follow
-the documented TBA schema and have not yet been verified against a real pull.
+the documented TBA schema and were checked against the real 2020 pull. In that schema `teleopPoints`
+already includes `endgamePoints` (true on every match), so the teleop feature subtracts it.
 
 ## Methods (implemented in `analytics/`)
 
@@ -128,7 +129,8 @@ squares:
 A x ≈ s          x = argmin ||A x − s||²
 ```
 
-Component OPRs (auto, teleop, endgame points) use the same `A`.
+Component OPRs use the same `A` with auto points, teleop points excluding endgame, and endgame
+points, so no point is counted in two components.
 
 **Ridge OPR.** Early in an event there are few matches per robot and plain OPR is noisy.
 Shrink it:
@@ -232,38 +234,42 @@ Means over events with bootstrap 95% confidence intervals (fixed seed).
 
 | metric | method | mean | 95% CI | events |
 |---|---|---|---|---|
-| spearman | knn | -0.174 | [-0.265, -0.079] | 46 |
+| spearman | knn | -0.158 | [-0.254, -0.065] | 46 |
 | spearman | opr | 0.381 | [0.284, 0.470] | 46 |
 | spearman | seeding | 0.298 | [0.209, 0.390] | 46 |
-| spearman | knn - opr | -0.554 | [-0.673, -0.439] | 46 |
-| spearman | knn - seeding | -0.471 | [-0.573, -0.366] | 46 |
-| top3 | knn | 0.526 | [0.473, 0.579] | 46 |
+| spearman | knn - opr | -0.539 | [-0.658, -0.418] | 46 |
+| spearman | knn - seeding | -0.456 | [-0.572, -0.341] | 46 |
+| top3 | knn | 0.471 | [0.410, 0.533] | 46 |
 | top3 | opr | 0.700 | [0.658, 0.741] | 46 |
 | top3 | seeding | 0.684 | [0.638, 0.728] | 46 |
-| top3 | knn - opr | -0.174 | [-0.226, -0.120] | 46 |
-| top3 | knn - seeding | -0.158 | [-0.217, -0.095] | 46 |
-| gap | knn | -2.053 | [-2.870, -1.267] | 46 |
+| top3 | knn - opr | -0.229 | [-0.289, -0.167] | 46 |
+| top3 | knn - seeding | -0.213 | [-0.287, -0.137] | 46 |
+| gap | knn | -2.980 | [-3.961, -2.035] | 46 |
 | gap | opr | 4.677 | [3.958, 5.476] | 46 |
 | gap | seeding | -1.084 | [-1.823, -0.348] | 46 |
-| gap | knn - opr | -6.730 | [-7.840, -5.792] | 46 |
-| gap | knn - seeding | -0.969 | [-2.167, 0.212] | 46 |
+| gap | knn - opr | -7.658 | [-8.874, -6.594] | 46 |
+| gap | knn - seeding | -1.896 | [-3.171, -0.638] | 46 |
 
 Paired comparisons (computed from the table above):
 
-- Spearman correlation, k-NN minus plain OPR: -0.554 (95% CI [-0.673, -0.439], 46 events): complementary k-NN is worse.
-- Spearman correlation, k-NN minus seeding: -0.471 (95% CI [-0.573, -0.366], 46 events): complementary k-NN is worse.
-- top-3 hit rate, k-NN minus plain OPR: -0.174 (95% CI [-0.226, -0.120], 46 events): complementary k-NN is worse.
-- top-3 hit rate, k-NN minus seeding: -0.158 (95% CI [-0.217, -0.095], 46 events): complementary k-NN is worse.
+- Spearman correlation, k-NN minus plain OPR: -0.539 (95% CI [-0.658, -0.418], 46 events): complementary k-NN is worse.
+- Spearman correlation, k-NN minus seeding: -0.456 (95% CI [-0.572, -0.341], 46 events): complementary k-NN is worse.
+- top-3 hit rate, k-NN minus plain OPR: -0.229 (95% CI [-0.289, -0.167], 46 events): complementary k-NN is worse.
+- top-3 hit rate, k-NN minus seeding: -0.213 (95% CI [-0.287, -0.137], 46 events): complementary k-NN is worse.
 
 ### Fitted feature weights
 
 | feature | regression coefficient | distance weight | winning-profile component |
 |---|---|---|---|
-| auto_opr | 4.9803 | 0.2276 | 2.5060 |
-| teleop_opr | 16.8983 | 0.7724 | 3.3746 |
-| endgame_opr | -6.1991 | 0.0000 | 2.2517 |
+| auto_opr | 5.0876 | 0.2686 | 2.5060 |
+| teleop_opr | 8.4687 | 0.4471 | 3.5417 |
+| endgame_opr | 5.3844 | 0.2843 | 2.2517 |
 
 Fitted on all events, so descriptive only; the backtest never uses these.
+
+### Screenshots
+
+_Not generated yet._ Add PNGs of the Alliance Selection screen to `docs/screenshots/`.
 
 <!-- RESULTS:END -->
 

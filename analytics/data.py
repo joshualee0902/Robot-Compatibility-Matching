@@ -4,9 +4,9 @@ Qualification matches (comp_level 'qm') feed the models. Playoff matches
 (ef/qf/sf/f) are used only as outcomes in the backtest. Use `qual_matches` and
 `playoff_matches` so the two never get mixed.
 
-NOTE: score-breakdown field names (autoPoints, initLineRobot1, ...) follow the TBA v3
-2020 schema as documented; verify them against a real pull. Missing fields become NaN
-rather than guesses.
+Score-breakdown field names (autoPoints, initLineRobot1, ...) follow the TBA v3 2020 schema and
+were checked against the real 2020 pull. In that schema teleopPoints already includes
+endgamePoints; opr.COMPONENTS subtracts it. Missing fields become NaN rather than guesses.
 """
 from __future__ import annotations
 

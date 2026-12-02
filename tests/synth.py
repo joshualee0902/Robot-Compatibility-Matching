@@ -26,6 +26,7 @@ def make_season(n_events=8, seed=0, n_pool=70, n_teams=24, n_qm=60, noise=3.0):
                     row[f"{side}{j}"] = int(t)
                 for c in COMPS:
                     row[f"{side}_{c}_points"] = comps[c]
+                row[f"{side}_teleop_points"] += comps["endgame"]   # TBA 2020: teleop includes endgame
                 row[f"{side}_score"] = sum(comps.values())
                 for t in trio:
                     got[int(t)].append(row[f"{side}_score"])

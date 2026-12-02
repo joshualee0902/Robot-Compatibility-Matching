@@ -21,7 +21,7 @@ def make_event(key, n_teams=24, n_matches=60, noise=0.0, seed=0, truth=None):
                 row[f"{side}{i}"] = int(t)
             comps = {c: sum(truth[t][c] for t in trio) + rng.normal(0, noise) for c in ("auto", "teleop", "endgame")}
             row[f"{side}_auto_points"] = comps["auto"]
-            row[f"{side}_teleop_points"] = comps["teleop"]
+            row[f"{side}_teleop_points"] = comps["teleop"] + comps["endgame"]   # TBA 2020: teleop includes endgame
             row[f"{side}_endgame_points"] = comps["endgame"]
             row[f"{side}_score"] = comps["auto"] + comps["teleop"] + comps["endgame"]
         rows.append(row)
