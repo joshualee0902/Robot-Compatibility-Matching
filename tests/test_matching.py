@@ -89,3 +89,21 @@ def test_draft_pick_decline_and_second_pick_recomputes_target():
     assert not np.allclose(d.target(), t0)          # target recomputed after the pick
     assert d.target()[1] == 0.0                     # auto gap is now filled -> clipped to 0
     assert d.recommend(1).shape[0] == 1
+
+
+def test_one_sided_does_not_penalize_beating_the_target():
+    F = feats([[3, 3, 3],      # 1 = beats the target everywhere
+               [1, 1, 1],      # 2 = exactly the target
+               [0.5, 1, 1],    # 3 = short on scoring
+               [5, 0, 0]])     # 4 = far over on scoring, short on auto/endgame
+    w, target = np.array([0.5, 0.3, 0.2]), np.array([1.0, 1.0, 1.0])
+    two = list(M.rank_candidates(target, F, w, [1, 2, 3, 4]).index)
+    assert two[0] == 2 and two.index(1) > two.index(3)   # two-sided: overshooting robot 1 ranks below 3
+    one = M.rank_one_sided(target, F, w, [1, 2, 3, 4])
+    assert one[:2] == [1, 2]                              # both meet the target; tie broken by strength
+    assert one[2:] == [3, 4]                              # 3 is short by 0.5 on scoring; 4 short on two features
+
+
+def test_weighted_strength_ignores_target_and_ranks_by_w_dot_x():
+    F = feats([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]])
+    assert M.rank_by_weighted_strength(F, [0.5, 0.3, 0.2], [1, 2, 3, 4]) == [4, 1, 2, 3]

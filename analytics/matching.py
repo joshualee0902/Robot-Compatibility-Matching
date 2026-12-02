@@ -64,6 +64,29 @@ def rank_candidates(target, features: pd.DataFrame, weights, pool) -> pd.DataFra
     return out.reset_index().sort_values(["distance", "team"], kind="mergesort").set_index("team")
 
 
+def rank_one_sided(target, features: pd.DataFrame, weights, pool) -> list:
+    """Backtest variant: like rank_candidates, but only falling SHORT of the target is penalized,
+        distance = sqrt( sum w * max(target - x, 0)^2 ),
+    so a robot better than the target is not pushed down. Every robot that meets the whole target
+    has distance 0; those (and float-equal distances) are ordered by weighted strength w.x, then
+    team number. Not used by the app."""
+    pool = list(pool)
+    X = features.loc[pool].to_numpy(dtype=float)
+    w = np.asarray(weights, float)
+    short = np.clip(np.asarray(target, float) - X, 0.0, None)
+    order = pd.DataFrame({"d": np.round(np.sqrt((w * short ** 2).sum(axis=1)), 9),
+                          "s": -(X @ w), "team": pool})
+    return list(order.sort_values(["d", "s", "team"], kind="mergesort")["team"])
+
+
+def rank_by_weighted_strength(features: pd.DataFrame, weights, pool) -> list:
+    """Backtest variant with no target and no captain: rank by w.x (higher first), using the same
+    learned distance weights. Isolates what the complementary target adds. Not used by the app."""
+    pool = list(pool)
+    strength = pd.Series(features.loc[pool].to_numpy(dtype=float) @ np.asarray(weights, float), index=pool)
+    return rank_by_value(strength, pool, True)
+
+
 def rank_by_value(values: pd.Series, pool, higher_is_better: bool = True) -> list:
     """Baseline ranking (plain OPR, or seeding with higher_is_better=False). Ties by team number."""
     v = values.reindex(list(pool))

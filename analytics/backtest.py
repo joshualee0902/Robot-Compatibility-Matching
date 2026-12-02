@@ -9,6 +9,11 @@ Simulation. Captains pick in seed order; captain i's pool is every team that is 
 the event's alliance captains and was not already taken by an earlier captain's actual first
 pick. Three methods rank that pool: complementary k-NN, plain OPR, and event seeding.
 
+Two exploratory variants of k-NN are also scored. They were added AFTER the first real results
+showed k-NN losing to both baselines, so they are diagnostics, not a pre-registered test:
+  knn_one_sided   only falling short of the target is penalized (matching.rank_one_sided)
+  weighted_sum    no target: rank by learned weights . features (matching.rank_by_weighted_strength)
+
 Metrics (per event, then averaged over events with bootstrap 95% CIs):
   spearman  Spearman correlation, across the event's alliances, between the method's
             percentile rating of the actual first pick (1 = top of the pool) and the
@@ -29,13 +34,15 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 from analytics.features import TBA_FEATURES, feature_table
-from analytics.matching import (distance_weights, fit_weights, rank_by_value, rank_candidates,
-                                target_profile, winning_profile)
+from analytics.matching import (distance_weights, fit_weights, rank_by_value, rank_by_weighted_strength,
+                                rank_candidates, rank_one_sided, target_profile, winning_profile)
 from analytics.opr import (DEFAULT_HORIZON, DEFAULT_LAMS, alliance_scores, design_matrix,
                            evaluate_event_k, event_teams, fit_opr, fit_ridge, sort_qual, team_ratings)
 
 DEFAULT_LAM = 3.0          # fixed constant used only when there is no earlier event to tune on
-METHODS = ("knn", "opr", "seeding")
+METHODS = ("knn", "knn_one_sided", "weighted_sum", "opr", "seeding")
+MODEL_METHODS = ("knn", "knn_one_sided", "weighted_sum")   # compared pairwise against the baselines
+BASELINES = ("opr", "seeding")
 BOOTSTRAP_SEED = 0
 N_BOOT = 5000
 
@@ -183,6 +190,8 @@ def simulate_event(b: EventBundle, model: dict) -> dict | None:
         target = target_profile(model["S"], b.feats.loc[c].to_numpy(float), [], 2)
         orders = {
             "knn": list(rank_candidates(target, b.feats, model["weights"], pool).index),
+            "knn_one_sided": rank_one_sided(target, b.feats, model["weights"], pool),
+            "weighted_sum": rank_by_weighted_strength(b.feats, model["weights"], pool),
             "opr": rank_by_value(b.oprs["plain_opr"], pool, True),
             "seeding": rank_by_value(b.rank, pool, False),
         }
@@ -228,17 +237,18 @@ def run_backtest(bundles: list, min_train_events: int = 3):
 
 def summarize(detail: pd.DataFrame) -> pd.DataFrame:
     """Mean and bootstrap 95% CI over events for each metric and method, plus paired
-    knn - opr and knn - seeding differences."""
+    differences of each model method (knn, knn_one_sided, weighted_sum) minus each baseline."""
     out = []
     for metric in ("spearman", "top3", "gap"):
         for m in METHODS:
             mean, lo, hi, n = bootstrap_ci(detail[f"{metric}_{m}"])
             out.append({"metric": metric, "method": m, "mean": mean, "ci_low": lo, "ci_high": hi, "n_events": n})
-        for other in ("opr", "seeding"):
-            d = detail[f"{metric}_knn"] - detail[f"{metric}_{other}"]
-            mean, lo, hi, n = bootstrap_ci(d)
-            out.append({"metric": metric, "method": f"knn - {other}", "mean": mean, "ci_low": lo,
-                        "ci_high": hi, "n_events": n})
+        for m in MODEL_METHODS:
+            for other in BASELINES:
+                d = detail[f"{metric}_{m}"] - detail[f"{metric}_{other}"]
+                mean, lo, hi, n = bootstrap_ci(d)
+                out.append({"metric": metric, "method": f"{m} - {other}", "mean": mean, "ci_low": lo,
+                            "ci_high": hi, "n_events": n})
     return pd.DataFrame(out)
 
 

@@ -99,7 +99,9 @@ def test_same_day_events_are_not_training_data(season):
 def test_summary_and_report(season, tmp_path):
     d = run(season)
     s = B.summarize(d)
-    assert {"knn - opr", "knn - seeding"} <= set(s["method"])
+    assert {"knn - opr", "knn - seeding", "knn_one_sided - opr", "weighted_sum - seeding"} <= set(s["method"])
+    for m in B.METHODS:
+        assert {f"spearman_{m}", f"top3_{m}", f"gap_{m}"} <= set(d.columns)
     assert (s["ci_low"] <= s["mean"] + 1e-12).all() and (s["mean"] <= s["ci_high"] + 1e-12).all()
     events, matches, alliances, rankings = season
     w = B.final_weights(B.prepare_events(matches, events, alliances, rankings))
